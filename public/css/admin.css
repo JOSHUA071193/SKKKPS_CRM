@@ -1,0 +1,158 @@
+/*
+ * CSS tambahan admin panel (dimuat lewat renderHook di AdminPanelProvider).
+ */
+
+/* ---- Dropdown filter grafik dashboard (7 / 30 / 90 hari) ---- */
+
+.fi-wi-chart-filter .fi-input-wrp {
+    min-width: 8.5rem;
+}
+
+.fi-wi-chart-filter select {
+    font-size: 0.875rem;
+}
+
+/* Isi daftar pilihan dibuat lebih lega.
+   Edge/Chrome versi baru: daftar pilihan bisa di-styling penuh (appearance: base-select).
+   Browser lain tetap memakai dropdown bawaan, hanya ukuran hurufnya yang ikut. */
+@supports (appearance: base-select) {
+    .fi-wi-chart-filter select,
+    .fi-wi-chart-filter select::picker(select) {
+        appearance: base-select;
+    }
+
+    /* Filament sudah punya ikon panah sendiri. */
+    .fi-wi-chart-filter select::picker-icon {
+        display: none;
+    }
+
+    .fi-wi-chart-filter select::picker(select) {
+        margin-top: 0.375rem;
+        padding: 0.375rem;
+        min-width: anchor-size(width);
+        border: 1px solid rgb(0 0 0 / 0.08);
+        border-radius: 0.75rem;
+        background: #fff;
+        box-shadow: 0 10px 25px -5px rgb(0 0 0 / 0.12), 0 4px 10px -4px rgb(0 0 0 / 0.08);
+    }
+
+    .fi-wi-chart-filter select option {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        padding: 0.625rem 0.875rem;
+        border-radius: 0.5rem;
+        font-size: 0.875rem;
+        line-height: 1.25rem;
+        color: #0f172a;
+        cursor: pointer;
+    }
+
+    .fi-wi-chart-filter select option:hover,
+    .fi-wi-chart-filter select option:focus-visible {
+        background: #eef2f7;
+        outline: none;
+    }
+
+    .fi-wi-chart-filter select option:checked {
+        font-weight: 600;
+        color: #0b2a4a;
+        background: #e3eaf3;
+    }
+
+    .fi-wi-chart-filter select option::checkmark {
+        order: 1;
+        margin-left: auto;
+    }
+
+    /* Mode gelap */
+    .dark .fi-wi-chart-filter select::picker(select) {
+        background: #18181b;
+        border-color: rgb(255 255 255 / 0.1);
+    }
+
+    .dark .fi-wi-chart-filter select option {
+        color: #e4e4e7;
+    }
+
+    .dark .fi-wi-chart-filter select option:hover,
+    .dark .fi-wi-chart-filter select option:focus-visible {
+        background: rgb(255 255 255 / 0.06);
+    }
+
+    .dark .fi-wi-chart-filter select option:checked {
+        color: #fff;
+        background: rgb(255 255 255 / 0.1);
+    }
+}
+
+/* Fallback browser lama: setidaknya beri jarak di daftar pilihan bawaan. */
+@supports not (appearance: base-select) {
+    .fi-wi-chart-filter select option {
+        padding: 0.5rem 0.75rem;
+    }
+}
+
+/* ---- Dashboard: kartu & grafik lebih modern ---- */
+
+.fi-wi-stats-overview-stat,
+.fi-wi-chart .fi-section,
+.fi-wi-table .fi-ta-ctn {
+    border-radius: 1rem;
+}
+
+.fi-wi-stats-overview-stat {
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.fi-wi-stats-overview-stat:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 14px 28px -16px rgb(11 42 74 / 0.35);
+}
+
+.fi-wi-stats-overview-stat-value {
+    letter-spacing: -0.02em;
+}
+
+/* Ikon kartu statistik memakai warna utama sekolah */
+.fi-wi-stats-overview-stat-label-ctn .fi-icon {
+    color: #0b2a4a;
+}
+
+.dark .fi-wi-stats-overview-stat-label-ctn .fi-icon {
+    color: #9fb3c8;
+}
+
+/* ---- Halaman login (dan halaman auth lain: lupa password, verifikasi) ----
+   Foto sekolah: letakkan di public/images/login-bg.jpg
+   Jika foto belum ada, tetap tampil gradasi biru navy sekolah. */
+
+.fi-simple-layout {
+    background-color: #0b2a4a;
+    background-image:
+        linear-gradient(135deg, rgb(11 42 74 / 0.75) 0%, rgb(11 42 74 / 0.45) 55%, rgb(11 42 74 / 0.7) 100%),
+        url('../images/login-bg.jpg');
+    background-size: cover;
+    background-position: center 35%;
+    background-repeat: no-repeat;
+    background-attachment: fixed;
+}
+
+/* Kartu form login: sedikit transparan + blur agar menyatu dengan foto */
+.fi-simple-layout .fi-simple-main {
+    background-color: rgb(255 255 255 / 0.92);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    box-shadow: 0 25px 50px -12px rgb(0 0 0 / 0.45);
+}
+
+.dark .fi-simple-layout .fi-simple-main {
+    background-color: rgb(24 24 27 / 0.9);
+}
+
+/* Di HP, background-attachment: fixed sering bermasalah (iOS) */
+@media (max-width: 768px) {
+    .fi-simple-layout {
+        background-attachment: scroll;
+    }
+}
