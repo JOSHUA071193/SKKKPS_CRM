@@ -28,7 +28,15 @@ if (-not $cloudflared) {
     exit 1
 }
 
+# Windows kadang memberi atribut ReadOnly pada folder; PHP lalu menganggapnya tidak bisa ditulisi (error 500).
+foreach ($dir in @('bootstrap\cache') + (Get-ChildItem storage -Recurse -Directory -Force | ForEach-Object FullName)) {
+    attrib -R $dir 2>$null
+}
+
+# Bersihkan cache lalu buat ulang manifest paket SEBELUM server menyala,
+# supaya beberapa worker tidak berebut menulis bootstrap\cache bersamaan.
 php artisan optimize:clear | Out-Null
+php artisan package:discover | Out-Null
 
 # Beberapa worker supaya halaman & aset bisa dilayani bersamaan (php artisan serve default 1 proses).
 Start-Process powershell -ArgumentList '-NoExit', '-Command', "`$env:PHP_CLI_SERVER_WORKERS=4; Set-Location '$root'; php artisan serve --host=127.0.0.1 --port=8000" -WindowStyle Minimized
