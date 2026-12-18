@@ -10,7 +10,10 @@ use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
+use Filament\Support\Colors\Color;
+use Filament\Schemas\Components\Fieldset;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Text;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 
@@ -47,9 +50,30 @@ class LeadForm
                             ->label('Tahun ajaran')
                             ->options(fn (?string $state) => SchoolYear::options() + ($state ? [$state => $state] : []))
                             ->required(),
-                        TextInput::make('current_school')->label('Asal sekolah')->maxLength(150),
-                        Toggle::make('interest_open_house')->label('Minat Open House'),
-                        Toggle::make('interest_kk_fair')->label('Minat KK Fair'),
+                        TextInput::make('current_school')
+                            ->label('Asal sekolah')
+                            ->maxLength(150)
+                            ->columnSpanFull(),
+
+                        // Dua minat acara dalam satu kotak + segmen yang dihasilkan (A–D),
+                        // supaya jelas keduanya menentukan undangan acara.
+                        Fieldset::make('Minat acara · menentukan undangan')
+                            ->columnSpanFull()
+                            ->columns(['default' => 1, 'md' => 3])
+                            ->schema([
+                                Toggle::make('interest_open_house')
+                                    ->label('Open House')
+                                    ->live(),
+                                Toggle::make('interest_kk_fair')
+                                    ->label('KK Fair')
+                                    ->live(),
+                                Text::make(fn (Get $get) => self::segmentSummary($get))
+                                    ->badge()
+                                    ->color(fn (Get $get) => Color::hex(
+                                        config('crm.segment_colors')[self::segmentOf($get)] ?? '#9aa5b1',
+                                    )),
+                            ]),
+
                         CheckboxList::make('heard_from')
                             ->label('Tahu SKKKPS dari')
                             ->options(fn () => collect(config('crm.heard_from_options'))->map(fn ($o) => $o['label'])->all())
@@ -106,5 +130,27 @@ class LeadForm
                         TextInput::make('referrer')->disabled()->columnSpanFull(),
                     ]),
             ]);
+    }
+
+    /** Segmen A–D dari isian toggle saat ini (sama dengan Lead::segment()). */
+    private static function segmentOf(Get $get): string
+    {
+        $openHouse = (bool) $get('interest_open_house');
+        $kkFair = (bool) $get('interest_kk_fair');
+
+        return match (true) {
+            $openHouse && $kkFair => 'A',
+            $openHouse => 'B',
+            $kkFair => 'C',
+            default => 'D',
+        };
+    }
+
+    /** Contoh: "Segmen B · Diundang ke Open House" */
+    private static function segmentSummary(Get $get): string
+    {
+        $segment = self::segmentOf($get);
+
+        return "Segmen {$segment} · ".(config('crm.segment_hints')[$segment] ?? '');
     }
 }

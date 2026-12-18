@@ -16,6 +16,7 @@ class ScheduledMessage extends Model
         'failed' => 'Gagal',
         'skipped' => 'Dilewati',
         'cancelled' => 'Dibatalkan',
+        'merged' => 'Digabung',
     ];
 
     protected $fillable = [

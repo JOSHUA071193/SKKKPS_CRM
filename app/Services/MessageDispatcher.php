@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\MessageTemplate;
 use App\Models\ScheduledMessage;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Log;
 use Throwable;
 
@@ -37,11 +38,47 @@ class MessageDispatcher
             ->get();
 
         foreach ($messages as $message) {
+            // Bisa saja sudah ikut digabung ke pesan lain di putaran ini.
+            if ($message->fresh()?->status !== 'pending') {
+                continue;
+            }
+
             $status = $this->dispatchOne($message);
             $summary[$status] = ($summary[$status] ?? 0) + 1;
         }
 
         return $summary;
+    }
+
+    /** Pesan acara yang boleh digabung bila acaranya sejenis & di tanggal yang sama. */
+    public const MERGEABLE_KEYS = ['event_invite', 'reminder_h7', 'reminder_h1'];
+
+    /**
+     * Pesan lain (masih menunggu) untuk lead yang sama, jenis pesan yang sama, dan acara sejenis
+     * di TANGGAL yang sama, mis. Open House KB-TK & Open House SD-2 pada 16 Januari.
+     * Digabung jadi satu pesan WhatsApp supaya orang tua tidak menerima pesan beruntun.
+     *
+     * @return Collection<int, ScheduledMessage>
+     */
+    public function mergeableSiblings(ScheduledMessage $message): Collection
+    {
+        $event = $message->event;
+
+        if (! $event || ! in_array($message->template_key, self::MERGEABLE_KEYS, true)) {
+            return collect();
+        }
+
+        return ScheduledMessage::query()
+            ->with('event')
+            ->whereKeyNot($message->getKey())
+            ->where('lead_id', $message->lead_id)
+            ->where('template_key', $message->template_key)
+            ->where('status', 'pending')
+            ->whereHas('event', fn ($q) => $q
+                ->where('type', $event->type)
+                ->whereDate('starts_at', $event->starts_at->toDateString())
+                ->where('starts_at', '>=', now()))
+            ->get();
     }
 
     /** Status yang boleh dikirim ulang manual dari admin panel. */
@@ -116,7 +153,11 @@ class MessageDispatcher
             );
         }
 
-        $parameters = TemplateParameters::for($message);
+        // Acara sejenis di tanggal yang sama → satu pesan berisi semua acara.
+        $siblings = $this->mergeableSiblings($message);
+        $parameters = $siblings->isEmpty()
+            ? TemplateParameters::for($message)
+            : TemplateParameters::forEvents($message, $siblings->pluck('event')->push($message->event));
         $message->parameters = $parameters;
         $message->attempts++;
 
@@ -125,8 +166,9 @@ class MessageDispatcher
 
             $message->sent_at = now();
             $lead->forceFill(['last_contacted_at' => now()])->save();
+            $this->markMerged($siblings, $message);
 
-            return $this->finish($message, 'simulated');
+            return $this->finish($message, 'simulated', $this->mergeNote($siblings));
         }
 
         try {
@@ -143,7 +185,9 @@ class MessageDispatcher
                 $lead->advanceStatus('dihubungi', 'Pesan WhatsApp pertama terkirim');
             }
 
-            return $this->finish($message, 'sent');
+            $this->markMerged($siblings, $message);
+
+            return $this->finish($message, 'sent', $this->mergeNote($siblings));
         } catch (Throwable $e) {
             Log::warning('[WA] Gagal kirim pesan #'.$message->id.': '.$e->getMessage());
 
@@ -158,6 +202,25 @@ class MessageDispatcher
 
             return $this->finish($message, 'failed', $e->getMessage());
         }
+    }
+
+    /** Pesan yang isinya sudah ikut terkirim di pesan gabungan: tidak dikirim lagi. */
+    protected function markMerged(Collection $siblings, ScheduledMessage $primary): void
+    {
+        foreach ($siblings as $sibling) {
+            $sibling->forceFill([
+                'status' => 'merged',
+                'sent_at' => $primary->sent_at,
+                'parameters' => $primary->parameters,
+                'error' => 'Digabung ke pesan #'.$primary->id.' ('.$primary->event?->name.').',
+            ])->save();
+        }
+    }
+
+    /** Keterangan di pesan utama, mis. "Pesan gabungan, juga berisi: Open House SD-2." */
+    protected function mergeNote(Collection $siblings): ?string
+    {
+        return $siblings->isEmpty() ? null : 'Pesan gabungan, juga berisi: '.$siblings->pluck('event.name')->implode(', ').'.';
     }
 
     protected function finish(ScheduledMessage $message, string $status, ?string $error = null): string

@@ -105,37 +105,55 @@ class WhatsAppAutoResponder
     /**
      * Balasan HADIR: undangan acara terdekat yang belum lewat → "Konfirmasi hadir",
      * lead naik ke "Tertarik", lalu kirim balasan konfirmasi.
+     * Semua undangan di TANGGAL yang sama ikut dikonfirmasi, karena undangan acara sejenis
+     * di tanggal yang sama dikirim sebagai satu pesan gabungan (mis. Open House KB-TK & SD-2).
      *
      * @return bool false bila tidak ada undangan aktif (pesan diteruskan ke staf)
      */
     protected function confirmAttendance(string $from): bool
     {
-        $invitation = EventInvitation::query()
+        $active = EventInvitation::query()
             ->with(['event', 'lead'])
             ->whereIn('lead_id', Lead::query()->where('whatsapp', $from)->select('id'))
             ->whereIn('status', ['diundang', 'konfirmasi'])
             ->whereHas('event', fn ($q) => $q->where('starts_at', '>=', now()->startOfDay()))
             ->get()
             ->sortBy(fn (EventInvitation $i) => $i->event->starts_at)
-            ->first();
+            ->values();
 
-        if (! $invitation) {
+        if ($active->isEmpty()) {
             return false;
         }
 
-        $alreadyConfirmed = $invitation->status === 'konfirmasi';
-        $invitation->update(['status' => 'konfirmasi']);
-        $invitation->lead->advanceStatus('tertarik', 'Membalas HADIR untuk '.$invitation->event->name);
+        $nearestDay = $active->first()->event->starts_at;
+        $invitations = $active->filter(fn (EventInvitation $i) => $i->event->starts_at->isSameDay($nearestDay))->values();
+        $lead = $invitations->first()->lead;
+
+        $alreadyConfirmed = $invitations->every(fn (EventInvitation $i) => $i->status === 'konfirmasi');
+        $invitations->each->update(['status' => 'konfirmasi']);
+        $lead->advanceStatus('tertarik', 'Membalas HADIR untuk '.$invitations->pluck('event.name')->implode(' & '));
 
         if (! $alreadyConfirmed) {
-            $event = $invitation->event;
-            $text = 'Terima kasih Bapak/Ibu '.$invitation->lead->parent_name.', konfirmasi kehadiran Anda di '
-                .$event->name.' sudah kami catat.'
-                ."\n🗓 ".$event->formattedSchedule()
-                ."\n📍 ".($event->location ?: config('crm.school_name'))
-                ."\n\nSampai jumpa! Kami akan mengirim pengingat menjelang acara.";
+            $schoolName = config('crm.school_name');
+            $events = $invitations->pluck('event');
 
-            $this->conversation->autoReplyText($from, $text, $invitation->lead);
+            $text = 'Terima kasih Bapak/Ibu '.$lead->parent_name.', konfirmasi kehadiran Anda di '
+                .$events->pluck('name')->implode(' & ').' sudah kami catat.';
+
+            if ($events->count() === 1) {
+                $event = $events->first();
+                $text .= "\n🗓 ".$event->formattedSchedule()
+                    ."\n📍 ".($event->location ?: $schoolName);
+            } else {
+                $text .= "\n🗓 ".$nearestDay->locale('id')->translatedFormat('l, j F Y');
+                foreach ($events as $event) {
+                    $text .= "\n• ".$event->name.': pukul '.$event->starts_at->format('H.i').' WIB, '.($event->location ?: $schoolName);
+                }
+            }
+
+            $text .= "\n\nSampai jumpa! Kami akan mengirim pengingat menjelang acara.";
+
+            $this->conversation->autoReplyText($from, $text, $lead);
         }
 
         return true;

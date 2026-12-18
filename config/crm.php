@@ -165,6 +165,9 @@ return [
         'reminder_time' => '09:00',
         'post_event_after_days' => 1,     // H+1 setelah acara
         'post_event_time' => '10:00',
+        // Undangan dikirim ± sekian menit setelah tombol "Kirim undangan", supaya undangan acara sejenis
+        // di tanggal yang sama (mis. Open House KB-TK & SD-2) yang dikirim berdekatan tergabung jadi satu pesan.
+        'invite_merge_delay_minutes' => 15,
         // Batas keterlambatan (jam): lewat dari ini pesan dilewati, mis. server mati beberapa hari.
         // H-7 yang baru terkirim di H-3 isinya sudah tidak sesuai; H-1 tetap dikirim.
         'max_late_hours' => [

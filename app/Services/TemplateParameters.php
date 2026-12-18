@@ -3,6 +3,8 @@
 namespace App\Services;
 
 use App\Models\ScheduledMessage;
+use App\Models\SchoolEvent;
+use Illuminate\Support\Collection;
 
 /**
  * Nilai {{1}}, {{2}}, ... untuk setiap template.
@@ -29,6 +31,46 @@ class TemplateParameters
             'post_event' => [$name, $event->name],
             default => [$name],
         };
+    }
+
+    /**
+     * Pesan gabungan untuk beberapa acara sejenis di tanggal yang sama (template sama, isian digabung).
+     * Meta melarang baris baru di isian, jadi daftar ditulis satu baris:
+     *  {{2}} "Open House KB-TK & Open House SD-2"
+     *  {{3}} "Sabtu, 16 Januari 2027 · KB-TK pukul 09.00 WIB, SD-2 pukul 13.00 WIB"
+     *  {{4}} "KB-TK: Gedung TK · SD-2: Gedung SD" (atau satu lokasi bila semuanya sama)
+     *
+     * @param  Collection<int, SchoolEvent>  $events
+     * @return array<int, string>
+     */
+    public static function forEvents(ScheduledMessage $message, Collection $events): array
+    {
+        $events = $events->filter()->unique('id')->sortBy('starts_at')->values();
+        $label = fn (SchoolEvent $e) => $e->level ?: $e->name;
+        $schoolName = config('crm.school_name');
+
+        $names = $events->pluck('name')->all();
+        $last = array_pop($names);
+        $title = $names ? implode(', ', $names).' & '.$last : $last;
+
+        $first = $events->first()->starts_at;
+        $schedule = $events->every(fn (SchoolEvent $e) => $e->starts_at->isSameDay($first))
+            ? $first->locale('id')->translatedFormat('l, j F Y').' · '
+                .$events->map(fn (SchoolEvent $e) => $label($e).' pukul '.$e->starts_at->format('H.i').' WIB')->implode(', ')
+            : $events->map(fn (SchoolEvent $e) => $label($e).': '.$e->formattedSchedule())->implode('; ');
+
+        $locations = $events->map(fn (SchoolEvent $e) => $e->location ?: $schoolName);
+        $location = $locations->unique()->count() === 1
+            ? $locations->first()
+            : $events->map(fn (SchoolEvent $e) => $label($e).': '.($e->location ?: $schoolName))->implode(' · ');
+
+        return array_map(self::oneLine(...), [$message->lead->parent_name, $title, $schedule, $location]);
+    }
+
+    /** Isian template WhatsApp tidak boleh berisi baris baru, tab, atau > 4 spasi berturut-turut. */
+    private static function oneLine(string $text): string
+    {
+        return trim(preg_replace('/\s+/u', ' ', $text));
     }
 
     /**

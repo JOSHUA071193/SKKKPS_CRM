@@ -366,3 +366,68 @@ a.seg-item:hover .seg-more,
 a.seg-item:focus-visible .seg-more { opacity: 1; }
 
 @media (hover: none) { .seg-more { opacity: 1; } }
+
+/* ---- Panduan di form acara (resources/views/filament/events/form-guide.blade.php) ---- */
+.event-guide { display: grid; gap: 1rem; font-size: 0.875rem; line-height: 1.5; color: #374151; }
+.dark .event-guide { color: #d4d4d8; }
+
+.event-guide__cases { display: grid; gap: 0.75rem; grid-template-columns: 1fr; }
+@media (min-width: 1024px) { .event-guide__cases { grid-template-columns: repeat(3, 1fr); } }
+
+.event-guide__case {
+    padding: 0.875rem 1rem;
+    border: 1px solid #e5e7eb;
+    border-left-width: 4px;
+    border-radius: 10px;
+}
+.event-guide__case--rule { border-left-color: #00b894; }
+.event-guide__case--info { border-left-color: #257de0; }
+.dark .event-guide__case { border-color: #2e2e33; }
+.dark .event-guide__case--rule { border-left-color: #00a888; }
+.dark .event-guide__case--info { border-left-color: #338ced; }
+
+.event-guide__case strong { display: block; margin-bottom: 0.25rem; color: #111827; }
+.dark .event-guide__case strong { color: #f4f4f5; }
+.event-guide__case p { margin: 0.35rem 0 0; }
+
+.event-guide__tag {
+    display: inline-block;
+    margin-bottom: 0.4rem;
+    padding: 0.1rem 0.5rem;
+    border-radius: 999px;
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    background: #f3f4f6;
+    color: #4b5563;
+}
+.dark .event-guide__tag { background: #27272a; color: #a1a1aa; }
+
+.event-guide__preview {
+    padding: 0.875rem 1rem;
+    border-radius: 10px;
+    background: #f9fafb;
+}
+.dark .event-guide__preview { background: #1f1f23; }
+
+.event-guide__preview-title { font-weight: 600; margin-bottom: 0.5rem; color: #111827; }
+.dark .event-guide__preview-title { color: #f4f4f5; }
+
+.event-guide__bubble {
+    display: inline-block;
+    max-width: 42rem;
+    padding: 0.5rem 0.75rem;
+    border-radius: 0 10px 10px 10px;
+    background: #dcf8c6;
+    color: #1f2937;
+}
+.event-guide__bubble mark { background: rgb(255 255 255 / 0.7); color: inherit; padding: 0 0.25rem; border-radius: 3px; font-weight: 600; }
+
+.event-guide__note { margin: 0.6rem 0 0; font-size: 0.8rem; color: #6b7280; }
+.dark .event-guide__note { color: #a1a1aa; }
+
+.event-guide__bubbles { display: grid; gap: 0.75rem; grid-template-columns: 1fr; }
+@media (min-width: 1024px) { .event-guide__bubbles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.event-guide__bubble-label { margin-bottom: 0.3rem; font-size: 0.75rem; font-weight: 600; color: #6b7280; }
+.dark .event-guide__bubble-label { color: #a1a1aa; }

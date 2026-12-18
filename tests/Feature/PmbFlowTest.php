@@ -7,9 +7,12 @@ use App\Filament\Resources\Leads\RelationManagers\ConversationRelationManager;
 use App\Models\EventInvitation;
 use App\Models\Lead;
 use App\Models\QuickReply;
+use App\Models\ScheduledMessage;
 use App\Models\SchoolEvent;
 use App\Models\User;
 use App\Models\WhatsappEvent;
+use App\Services\MessageDispatcher;
+use App\Services\NurtureScheduler;
 use App\Services\WhatsAppSettings;
 use App\Support\SchoolYear;
 use Database\Seeders\MessageTemplateSeeder;
@@ -147,6 +150,91 @@ class PmbFlowTest extends TestCase
 
         Http::assertSent(fn (Request $r) => $r['type'] === 'text' && str_contains($r['text']['body'], 'KK Fair 2027'));
         $this->assertDatabaseHas('whatsapp_events', ['direction' => 'out', 'status' => 'sent', 'wa_message_id' => 'wamid.out']);
+    }
+
+    public function test_per_level_events_invite_by_level_and_school_year(): void
+    {
+        $twoLevels = $this->lead(['levels' => ['KB-TK', 'SD-1'], 'interest_open_house' => true]);
+        $nextYear = $this->lead(['whatsapp' => '6281200000002', 'levels' => ['SD-1'], 'school_year' => '2028-2029', 'interest_open_house' => true]);
+        $otherLevel = $this->lead(['whatsapp' => '6281200000003', 'levels' => ['SMA'], 'interest_open_house' => true]);
+
+        $day = now()->addDays(20);
+        $kbTk = SchoolEvent::create(['name' => 'Open House KB-TK', 'type' => 'open_house', 'level' => 'KB-TK',
+            'school_year' => '2027-2028', 'starts_at' => $day->copy()->setTime(9, 0), 'location' => 'Gedung TK']);
+        $sd1 = SchoolEvent::create(['name' => 'Open House SD-1', 'type' => 'open_house', 'level' => 'SD-1',
+            'school_year' => '2027-2028', 'starts_at' => $day->copy()->setTime(13, 0), 'location' => 'Gedung SD']);
+
+        $scheduler = app(NurtureScheduler::class);
+        $this->assertSame(1, $scheduler->inviteEligibleLeads($kbTk));
+        $this->assertSame(1, $scheduler->inviteEligibleLeads($sd1));
+
+        // Orang tua dua jenjang: satu undangan per acara jenjangnya.
+        $this->assertEqualsCanonicalizing([$kbTk->id, $sd1->id], $twoLevels->invitations()->pluck('event_id')->all());
+        $this->assertSame(0, $nextYear->invitations()->count());
+        $this->assertSame(0, $otherLevel->invitations()->count());
+    }
+
+    public function test_same_day_events_are_merged_into_one_message_and_hadir_confirms_both(): void
+    {
+        $this->travelTo(now()->setTime(10, 0)); // dalam jam kirim
+        $lead = $this->lead(['levels' => ['KB-TK', 'SD-2'], 'interest_open_house' => true]);
+        $day = now()->addDays(20);
+        $kbTk = SchoolEvent::create(['name' => 'Open House KB-TK', 'type' => 'open_house', 'level' => 'KB-TK',
+            'school_year' => '2027-2028', 'starts_at' => $day->copy()->setTime(9, 0), 'location' => 'Gedung TK']);
+        $sd2 = SchoolEvent::create(['name' => 'Open House SD-2', 'type' => 'open_house', 'level' => 'SD-2',
+            'school_year' => '2027-2028', 'starts_at' => $day->copy()->setTime(13, 0), 'location' => 'Gedung SD']);
+        $otherDay = SchoolEvent::create(['name' => 'Open House SD-2 Hari Lain', 'type' => 'open_house', 'level' => 'SD-2',
+            'school_year' => '2027-2028', 'starts_at' => $day->copy()->addDays(3)->setTime(9, 0)]);
+
+        $scheduler = app(NurtureScheduler::class);
+        $scheduler->inviteEligibleLeads($kbTk);
+        $scheduler->inviteEligibleLeads($sd2);
+        $scheduler->inviteEligibleLeads($otherDay);
+
+        // Undangan menunggu jeda penggabungan, lalu dikirim.
+        $this->assertSame([], app(MessageDispatcher::class)->dispatchDue());
+        $this->travel(16)->minutes();
+        $summary = app(MessageDispatcher::class)->dispatchDue();
+
+        $invites = $lead->scheduledMessages()->where('template_key', 'event_invite')->get()->keyBy('event_id');
+        $sameDay = $invites->filter(fn ($m) => in_array($m->event_id, [$kbTk->id, $sd2->id], true));
+        $this->assertEqualsCanonicalizing(['merged', 'simulated'], $sameDay->pluck('status')->all()); // 16 Jan: satu pesan
+        $this->assertSame('simulated', $invites[$otherDay->id]->status); // tanggal lain: pesan sendiri
+        $this->assertSame(['simulated' => 2], $summary);
+
+        $primary = $sameDay->firstWhere('status', 'simulated');
+        $this->assertSame([
+            'Ibu Sari',
+            'Open House KB-TK & Open House SD-2',
+            $day->copy()->locale('id')->translatedFormat('l, j F Y').' · KB-TK pukul 09.00 WIB, SD-2 pukul 13.00 WIB',
+            'KB-TK: Gedung TK · SD-2: Gedung SD',
+        ], $primary->parameters);
+
+        // Pengingat H-1 kedua acara juga tergabung.
+        $this->travelTo($day->copy()->subDay()->setTime(9, 5));
+        app(MessageDispatcher::class)->dispatchDue();
+        $h1 = $lead->scheduledMessages()->where('template_key', 'reminder_h1')->whereIn('event_id', [$kbTk->id, $sd2->id])->pluck('status')->sort()->values()->all();
+        $this->assertSame(['merged', 'simulated'], $h1);
+
+        // Satu balasan HADIR mengonfirmasi kedua acara di tanggal itu, bukan acara di hari lain.
+        $this->incoming('HADIR');
+        $statuses = $lead->invitations()->pluck('status', 'event_id');
+        $this->assertSame('konfirmasi', $statuses[$kbTk->id]);
+        $this->assertSame('konfirmasi', $statuses[$sd2->id]);
+        $this->assertSame('diundang', $statuses[$otherDay->id]);
+    }
+
+    public function test_h7_reminder_is_skipped_when_more_than_a_day_late(): void
+    {
+        $lead = $this->lead(['interest_open_house' => true]);
+        $event = SchoolEvent::create(['name' => 'Open House', 'type' => 'open_house', 'starts_at' => now()->addDays(4)]);
+        $late = ScheduledMessage::create(['lead_id' => $lead->id, 'event_id' => $event->id, 'template_key' => 'reminder_h7', 'scheduled_at' => now()->subDays(2), 'status' => 'pending']);
+        $onTime = ScheduledMessage::create(['lead_id' => $lead->id, 'event_id' => $event->id, 'template_key' => 'reminder_h1', 'scheduled_at' => now()->subDays(2), 'status' => 'pending']);
+
+        $dispatcher = app(MessageDispatcher::class);
+
+        $this->assertSame('skipped', $dispatcher->dispatchOne($late));
+        $this->assertSame('simulated', $dispatcher->dispatchOne($onTime));
     }
 
     public function test_quick_reply_is_rendered_sent_and_advances_status(): void

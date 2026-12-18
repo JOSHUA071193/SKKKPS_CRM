@@ -69,7 +69,9 @@ class NurtureScheduler
                         'invited_at' => now(),
                     ]);
 
-                    $this->queue($lead, 'event_invite', now(), $event);
+                    // Jeda singkat: undangan acara sejenis di tanggal yang sama yang dikirim berdekatan
+                    // masih sempat digabung jadi satu pesan (lihat MessageDispatcher::mergeableSiblings).
+                    $this->queue($lead, 'event_invite', now()->addMinutes((int) config('crm.nurture.invite_merge_delay_minutes', 15)), $event);
                     $this->queueEventFollowUps($lead, $event);
                     // Status lead tidak diubah: undangan dicatat di event_invitations.
                 });
