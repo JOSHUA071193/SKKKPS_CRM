@@ -24,17 +24,26 @@
     <li>Menindaklanjuti konsultasi dan proses pendaftaran (PMB).</li>
 </ul>
 
-<h3>3. Penyimpanan &amp; keamanan</h3>
+<h3>3. Komunikasi melalui WhatsApp</h3>
+<p>
+    Dengan mencentang persetujuan di formulir, Bapak/Ibu bersedia menerima pesan dari
+    {{ config('crm.school_short') }} melalui WhatsApp, yaitu informasi PMB, kabar sekolah secara berkala,
+    serta undangan dan pengingat acara. Pesan dikirim dari nomor WhatsApp resmi Sekolah.
+    Bapak/Ibu dapat berhenti kapan saja dengan membalas <strong>STOP</strong>; setelah itu Sekolah
+    tidak lagi mengirim pesan otomatis ke nomor tersebut.
+</p>
+
+<h3>4. Penyimpanan &amp; keamanan</h3>
 <p>
     Data disimpan di server yang dikelola Sekolah dan hanya dapat diakses oleh tim PMB yang berwenang.
     Sekolah tidak menjual atau menyewakan data Bapak/Ibu kepada pihak lain.
 </p>
 
-<h3>4. Hak Bapak/Ibu</h3>
+<h3>5. Hak Bapak/Ibu</h3>
 <p>
     Bapak/Ibu dapat meminta perubahan atau penghapusan data, serta berhenti menerima pesan
     kapan saja dengan membalas <strong>STOP</strong> di WhatsApp.
 </p>
 
-<h3>5. Kontak</h3>
+<h3>6. Kontak</h3>
 <p>Pertanyaan terkait kebijakan ini dapat disampaikan ke tim PMB melalui [kontak sekolah].</p>

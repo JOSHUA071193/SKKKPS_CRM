@@ -13,7 +13,7 @@ class LeadFunnelChart extends ChartWidget
 {
     use FiltersLeads;
 
-    protected static ?int $sort = 5;
+    protected static ?int $sort = 6;
 
     protected ?string $heading = 'Funnel PMB';
 
@@ -50,7 +50,7 @@ class LeadFunnelChart extends ChartWidget
             'datasets' => [[
                 'label' => 'Lead',
                 'data' => $data,
-                'backgroundColor' => ['#c9d5e3', '#9fb3c8', '#7392b3', '#46709e', '#24507f', '#0b2a4a'],
+                'backgroundColor' => ['#d6e0ec', '#b3c4d7', '#8fa7c2', '#6a89ab', '#46709e', '#24507f', '#0b2a4a'],
                 'borderRadius' => 8,
                 'borderSkipped' => false,
                 'maxBarThickness' => 56,

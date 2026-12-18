@@ -92,15 +92,51 @@ return [
         'kk-cup' => 'kkcup',
     ],
 
-    // Tahapan funnel lead, urut dari awal sampai akhir.
+    /*
+    | Tahapan funnel lead, urut dari awal sampai akhir (sesuai "Lead Status Tracking" di strategi PMB):
+    | New Lead → Contacted → Interested → Event Attended → Admission Follow-up → Applicant → Enrolled.
+    | Status hanya naik otomatis, tidak pernah mundur; admin tetap bisa mengubah manual.
+    |   tertarik    : mencentang minat Open House / KK Fair, atau membalas HADIR
+    |   hadir_acara : ditandai hadir di daftar peserta acara
+    | Status undangan per acara (diundang / konfirmasi / hadir) dicatat terpisah di invitation_statuses.
+    */
     'lead_statuses' => [
         'baru' => 'Baru',
         'dihubungi' => 'Sudah dihubungi',
-        'diundang' => 'Diundang acara',
+        'tertarik' => 'Tertarik acara',
         'hadir_acara' => 'Hadir acara',
         'konsultasi' => 'Konsultasi PMB',
         'daftar_pmb' => 'Daftar PMB',
+        'diterima' => 'Diterima',
         'tidak_berminat' => 'Tidak berminat',
+    ],
+
+    /*
+    | Segmentasi berdasarkan minat acara (slide "Lead Segmentation").
+    | Segmen D tidak ikut undangan acara → dirawat sebagai lead jangka panjang (lead dingin).
+    */
+    'segments' => [
+        'A' => 'A · Open House & KK Fair',
+        'B' => 'B · Open House saja',
+        'C' => 'C · KK Fair saja',
+        'D' => 'D · Belum minat acara',
+    ],
+
+    // Tindak lanjut tiap segmen (legenda grafik segmen di dashboard).
+    'segment_hints' => [
+        'A' => 'Diundang ke Open House dan KK Fair',
+        'B' => 'Diundang ke Open House',
+        'C' => 'Diundang ke KK Fair',
+        'D' => 'Tidak diundang acara; dirawat sebagai lead jangka panjang',
+    ],
+
+    // Warna segmen, dipakai bersama oleh badge tabel lead dan grafik dashboard.
+    // A–C: slot 1–3 palet kategorikal tervalidasi (aman buta warna); D: abu-abu konteks.
+    'segment_colors' => [
+        'A' => '#257de0',
+        'B' => '#f47230',
+        'C' => '#00b894',
+        'D' => '#9aa5b1',
     ],
 
     'event_types' => [
@@ -129,6 +165,11 @@ return [
         'reminder_time' => '09:00',
         'post_event_after_days' => 1,     // H+1 setelah acara
         'post_event_time' => '10:00',
+        // Batas keterlambatan (jam): lewat dari ini pesan dilewati, mis. server mati beberapa hari.
+        // H-7 yang baru terkirim di H-3 isinya sudah tidak sesuai; H-1 tetap dikirim.
+        'max_late_hours' => [
+            'reminder_h7' => 24,
+        ],
     ],
 
     /*
@@ -152,6 +193,27 @@ return [
         'send_hour_end' => (int) env('WA_SEND_HOUR_END', 20),
         // Balasan orang tua yang dianggap permintaan berhenti.
         'opt_out_keywords' => ['STOP', 'BERHENTI', 'UNSUBSCRIBE'],
+        // Balasan yang dianggap konfirmasi hadir untuk undangan acara terdekat.
+        'confirm_keywords' => ['HADIR', 'YA HADIR', 'SAYA HADIR', 'KAMI HADIR'],
+
+        /*
+        | Balasan otomatis untuk pesan masuk (menu tombol pilihan, balasan cepat berdasarkan kata kunci,
+        | konfirmasi HADIR). Hanya membalas orang tua yang mengirim pesan lebih dulu, jadi tidak
+        | terpengaruh mode simulasi. Bisa diubah di menu Koneksi WhatsApp → Pengaturan.
+        */
+        'auto_reply' => env('WA_AUTO_REPLY', false),
+        'service_hours' => env('WA_SERVICE_HOURS', 'Senin–Jumat, pukul 08.00–16.00 WIB'),
+        // Ketik salah satu kata ini untuk membuka menu pilihan lagi.
+        'menu_keywords' => ['MENU', 'PILIHAN'],
+        'menu' => [
+            'body' => "Halo Bapak/Ibu {nama_ortu}, terima kasih telah menghubungi Tim PMB {nama_sekolah} 🙏\n\nSilakan pilih informasi yang Anda butuhkan. Untuk bertanya langsung, pilih *Chat dengan admin*.",
+            'button' => 'Lihat pilihan',
+            'section' => 'Informasi PMB',
+            'footer' => 'Ketik MENU untuk membuka pilihan ini lagi',
+            'admin_title' => 'Chat dengan admin',
+            'admin_description' => 'Tanya langsung ke Tim PMB',
+            'admin_ack' => "Baik, Bapak/Ibu {nama_ortu}. Pesan Anda sudah kami teruskan ke Tim PMB dan akan dibalas pada jam layanan ({jam_layanan}).\n\nSilakan tuliskan pertanyaan Anda di sini.",
+        ],
     ],
 
 ];

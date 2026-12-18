@@ -31,6 +31,10 @@ class SchoolEventsTable
                     ->label('Jenis')
                     ->formatStateUsing(fn (string $state) => config('crm.event_types')[$state] ?? $state)
                     ->badge(),
+                TextColumn::make('school_year')
+                    ->label('Tahun ajaran')
+                    ->placeholder('Semua')
+                    ->sortable(),
                 TextColumn::make('level')
                     ->label('Jenjang')
                     ->placeholder('Semua'),
@@ -60,7 +64,9 @@ class SchoolEventsTable
                     ->modalDescription(function (SchoolEvent $record) {
                         $count = app(NurtureScheduler::class)->eligibleLeadsQuery($record)->count();
 
-                        return "{$count} lead yang cocok dan belum diundang akan menerima undangan, "
+                        $year = $record->school_year ? " (tahun ajaran {$record->school_year})" : '';
+
+                        return "{$count} lead{$year} yang cocok dan belum diundang akan menerima undangan, "
                             .'lalu otomatis dijadwalkan pengingat H-7, H-1, dan tindak lanjut H+1. Lanjutkan?';
                     })
                     ->modalSubmitActionLabel('Ya, kirim undangan')

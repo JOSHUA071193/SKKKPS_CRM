@@ -5,7 +5,7 @@
 #
 # Yang dijalankan:
 #   1. Server Laravel di http://127.0.0.1:8000 (jendela terpisah)
-#   2. Scheduler antrian WhatsApp (jendela terpisah; selama WA_DRY_RUN=true hanya simulasi)
+#   2. Scheduler antrian WhatsApp (jendela terpisah; selama mode simulasi aktif tidak ada pesan terkirim)
 #   3. Cloudflare Tunnel -> URL publik https://xxxx.trycloudflare.com (tampil di jendela ini)
 #
 # Syarat: MySQL (Laragon/XAMPP) sudah menyala. URL berganti setiap kali skrip dijalankan,

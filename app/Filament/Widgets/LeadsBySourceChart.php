@@ -12,7 +12,7 @@ class LeadsBySourceChart extends ChartWidget
 {
     use FiltersLeads;
 
-    protected static ?int $sort = 4;
+    protected static ?int $sort = 5;
 
     protected ?string $heading = 'Tahu SKKKPS dari';
 

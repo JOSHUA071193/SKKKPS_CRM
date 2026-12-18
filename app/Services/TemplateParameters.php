@@ -31,6 +31,26 @@ class TemplateParameters
         };
     }
 
+    /**
+     * Nilai contoh untuk tes kirim. Jumlah & urutannya harus sama dengan for().
+     *
+     * @return array<int, string>
+     */
+    public static function sample(string $key): array
+    {
+        return match ($key) {
+            'school_intro' => ['Budi (tes)', 'SD-1'],
+            'event_invite', 'reminder_h7', 'reminder_h1' => [
+                'Budi (tes)',
+                'Open House (tes)',
+                now()->addWeek()->locale('id')->translatedFormat('l, j F Y').' pukul 09.00 WIB',
+                config('crm.school_name'),
+            ],
+            'post_event' => ['Budi (tes)', 'Open House (tes)'],
+            default => ['Budi (tes)'],
+        };
+    }
+
     /** Keterangan variabel untuk ditampilkan di admin. */
     public static function hint(string $key): string
     {

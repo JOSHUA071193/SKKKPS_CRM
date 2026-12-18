@@ -5,7 +5,7 @@ namespace App\Filament\Resources\ScheduledMessages\Tables;
 use App\Models\MessageTemplate;
 use App\Models\ScheduledMessage;
 use App\Services\MessageDispatcher;
-use App\Services\WhatsAppClient;
+use App\Services\WhatsAppSettings;
 use Filament\Actions\Action;
 use Filament\Actions\BulkAction;
 use Filament\Actions\BulkActionGroup;
@@ -160,7 +160,7 @@ class ScheduledMessagesTable
                 ->success(),
             'simulated' => Notification::make()
                 ->title('Simulasi: pesan tidak benar-benar dikirim')
-                ->body('WhatsApp Cloud API belum aktif (WA_DRY_RUN=true atau WA_PHONE_NUMBER_ID / WA_ACCESS_TOKEN masih kosong). Isi pesan dicatat di storage/logs/laravel.log.')
+                ->body('Mode simulasi aktif atau kredensial belum lengkap. Ubah di menu Koneksi WhatsApp. Isi pesan dicatat di storage/logs/laravel.log.')
                 ->warning(),
             'retry' => Notification::make()
                 ->title('Gagal terkirim, dicoba lagi otomatis 15 menit lagi')
@@ -184,8 +184,8 @@ class ScheduledMessagesTable
 
     public static function dryRunNotice(): string
     {
-        if (config('crm.whatsapp.dry_run') || ! app(WhatsAppClient::class)->isConfigured()) {
-            return 'Catatan: WhatsApp Cloud API belum aktif, jadi pesan hanya disimulasikan (tidak sampai ke HP).';
+        if (! app(WhatsAppSettings::class)->isLive()) {
+            return 'Catatan: mode simulasi sedang aktif, jadi pesan tidak sampai ke HP. Ubah di menu Koneksi WhatsApp.';
         }
 
         return '';

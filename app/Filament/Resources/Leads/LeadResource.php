@@ -5,6 +5,8 @@ namespace App\Filament\Resources\Leads;
 use App\Filament\Resources\Leads\Pages\CreateLead;
 use App\Filament\Resources\Leads\Pages\EditLead;
 use App\Filament\Resources\Leads\Pages\ListLeads;
+use App\Filament\Resources\Leads\RelationManagers\ConversationRelationManager;
+use App\Filament\Resources\Leads\RelationManagers\StatusChangesRelationManager;
 use App\Filament\Resources\Leads\Schemas\LeadForm;
 use App\Filament\Resources\Leads\Tables\LeadsTable;
 use App\Models\Lead;
@@ -53,6 +55,14 @@ class LeadResource extends Resource
     public static function getGloballySearchableAttributes(): array
     {
         return ['parent_name', 'whatsapp', 'current_school'];
+    }
+
+    public static function getRelations(): array
+    {
+        return [
+            ConversationRelationManager::class,
+            StatusChangesRelationManager::class,
+        ];
     }
 
     public static function getPages(): array

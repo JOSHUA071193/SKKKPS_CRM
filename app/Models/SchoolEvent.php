@@ -16,7 +16,7 @@ class SchoolEvent extends Model
     protected $table = 'events';
 
     protected $fillable = [
-        'name', 'type', 'level', 'starts_at', 'location', 'maps_url',
+        'name', 'type', 'level', 'school_year', 'starts_at', 'location', 'maps_url',
         'description', 'invitations_sent_at',
     ];
 

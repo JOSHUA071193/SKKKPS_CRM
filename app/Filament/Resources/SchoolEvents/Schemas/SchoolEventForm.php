@@ -2,6 +2,9 @@
 
 namespace App\Filament\Resources\SchoolEvents\Schemas;
 
+use App\Models\Lead;
+use App\Models\SchoolEvent;
+use App\Support\SchoolYear;
 use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
@@ -30,9 +33,15 @@ class SchoolEventForm
                             ->options(config('crm.event_types'))
                             ->required()
                             ->helperText('Open House → diundang lead yang minat Open House; KK Fair → yang minat KK Fair; Lainnya → semua lead.'),
+                        Select::make('school_year')
+                            ->label('Untuk PMB tahun ajaran')
+                            ->options(fn (?SchoolEvent $record) => self::schoolYearOptions($record))
+                            ->default(fn () => array_key_first(SchoolYear::options()))
+                            ->placeholder('Semua tahun ajaran')
+                            ->helperText('Hanya lead dengan tahun ajaran ini yang diundang. Kosongkan untuk mengundang semua tahun ajaran.'),
                         DateTimePicker::make('starts_at')
                             ->label('Tanggal & jam mulai')
-                            ->seconds(false)
+                            ->helperText('Format 24 jam, mis. 09:00 atau 14:30 (WIB).')
                             ->required(),
                         Select::make('level')
                             ->label('Khusus jenjang')
@@ -51,5 +60,25 @@ class SchoolEventForm
                             ->columnSpanFull(),
                     ]),
             ]);
+    }
+
+    /**
+     * Tahun ajaran PMB yang sedang dibuka + yang sudah dipilih lead + nilai acara ini
+     * (supaya acara lama tetap bisa diedit walau tahunnya sudah lewat).
+     *
+     * @return array<string, string>
+     */
+    private static function schoolYearOptions(?SchoolEvent $record): array
+    {
+        $years = SchoolYear::options()
+            + Lead::query()->whereNotNull('school_year')->distinct()->pluck('school_year', 'school_year')->all();
+
+        if ($record?->school_year) {
+            $years[$record->school_year] = $record->school_year;
+        }
+
+        ksort($years);
+
+        return $years;
     }
 }

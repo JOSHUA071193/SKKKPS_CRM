@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\StoreLeadRequest;
 use App\Models\Lead;
 use App\Services\NurtureScheduler;
+use App\Services\WhatsAppSettings;
 use App\Support\SchoolYear;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -107,12 +108,13 @@ class LeadController extends Controller
             return redirect()->route('lead.create');
         }
 
-        $year = ! empty($last['school_year']) ? " tahun ajaran {$last['school_year']}" : '';
+        $year = ! empty($last['school_year']) ? ' tahun ajaran '.str_replace('-', '/', $last['school_year']) : '';
         $text = "Halo {$this->schoolShort()}, saya {$last['name']}. Saya sudah mengisi formulir informasi PMB jenjang {$last['level']}{$year} (kode #{$last['id']}).";
 
         return view('public.thanks', [
             'name' => $last['name'],
-            'waUrl' => 'https://wa.me/'.config('crm.school_whatsapp').'?text='.rawurlencode($text),
+            // Nomor pengirim yang tersambung di menu Koneksi WhatsApp (ikut berganti saat nomor resmi dipasang).
+            'waUrl' => 'https://wa.me/'.app(WhatsAppSettings::class)->contactNumber().'?text='.rawurlencode($text),
         ]);
     }
 

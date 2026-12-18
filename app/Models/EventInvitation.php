@@ -29,7 +29,7 @@ class EventInvitation extends Model
         static::saved(function (EventInvitation $invitation) {
             if ($invitation->wasChanged('status') || $invitation->wasRecentlyCreated) {
                 if ($invitation->status === 'hadir') {
-                    $invitation->lead?->advanceStatus('hadir_acara');
+                    $invitation->lead?->advanceStatus('hadir_acara', 'Ditandai hadir di '.($invitation->event?->name ?? 'acara'));
                 }
             }
         });

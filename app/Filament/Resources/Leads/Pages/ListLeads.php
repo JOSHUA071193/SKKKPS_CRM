@@ -35,10 +35,16 @@ class ListLeads extends ListRecords
         foreach (config('crm.lead_statuses') as $code => $label) {
             $tabs[$code] = Tab::make($label)
                 ->modifyQueryUsing(fn (Builder $query) => $query->where('status', $code))
-                ->badge(fn () => Lead::query()->where('status', $code)->count() ?: null);
+                ->badge(fn () => $this->tabCountQuery()->where('status', $code)->count() ?: null);
         }
 
         return $tabs;
+    }
+
+    /** Dasar hitungan badge tab (ditimpa halaman lead segmen D). */
+    protected function tabCountQuery(): Builder
+    {
+        return Lead::query();
     }
 
     /**

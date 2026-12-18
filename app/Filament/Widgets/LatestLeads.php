@@ -16,7 +16,7 @@ class LatestLeads extends TableWidget
 {
     use FiltersLeads;
 
-    protected static ?int $sort = 6;
+    protected static ?int $sort = 7;
 
     protected static ?string $heading = 'Lead terbaru';
 
@@ -61,9 +61,9 @@ class LatestLeads extends TableWidget
                     ->badge()
                     ->color(fn (string $state) => match ($state) {
                         'dihubungi' => 'info',
-                        'diundang', 'konsultasi' => 'warning',
+                        'tertarik', 'konsultasi' => 'warning',
                         'hadir_acara' => 'primary',
-                        'daftar_pmb' => 'success',
+                        'daftar_pmb', 'diterima' => 'success',
                         'tidak_berminat' => 'danger',
                         default => 'gray',
                     }),

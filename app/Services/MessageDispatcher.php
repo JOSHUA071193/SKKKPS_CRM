@@ -12,7 +12,10 @@ use Throwable;
  */
 class MessageDispatcher
 {
-    public function __construct(protected WhatsAppClient $client) {}
+    public function __construct(
+        protected WhatsAppClient $client,
+        protected WhatsAppSettings $settings,
+    ) {}
 
     /** @return array<string, int> ringkasan hasil per status */
     public function dispatchDue(?int $limit = null): array
@@ -101,13 +104,23 @@ class MessageDispatcher
             return $this->finish($message, 'skipped', 'Acara sudah lewat.');
         }
 
+        // Terlambat terlalu lama (mis. server mati beberapa hari) → isi pesan sudah tidak sesuai.
+        // Kirim ulang manual dari admin tetap bisa (jadwalnya direset ke sekarang).
+        $maxLateHours = config('crm.nurture.max_late_hours')[$message->template_key] ?? null;
+
+        if ($maxLateHours !== null && $message->scheduled_at->lt(now()->subHours($maxLateHours))) {
+            return $this->finish(
+                $message,
+                'skipped',
+                "Terlambat lebih dari {$maxLateHours} jam dari jadwal ({$message->scheduled_at->format('d/m/Y H:i')}); pengingat berikutnya tetap dikirim.",
+            );
+        }
+
         $parameters = TemplateParameters::for($message);
         $message->parameters = $parameters;
         $message->attempts++;
 
-        $dryRun = config('crm.whatsapp.dry_run') || ! $this->client->isConfigured();
-
-        if ($dryRun) {
+        if (! $this->settings->isLive()) {
             Log::info('[WA dry-run] '.$template->wa_template_name.' → '.$lead->whatsapp, $parameters);
 
             $message->sent_at = now();
@@ -127,7 +140,7 @@ class MessageDispatcher
             $lead->forceFill(['last_contacted_at' => now()])->save();
 
             if ($lead->status === 'baru') {
-                $lead->advanceStatus('dihubungi');
+                $lead->advanceStatus('dihubungi', 'Pesan WhatsApp pertama terkirim');
             }
 
             return $this->finish($message, 'sent');

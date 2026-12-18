@@ -54,7 +54,7 @@ class LeadStatsOverview extends StatsOverviewWidget
 
         // ---- Konversi ke pendaftaran
         $totalLeads = $this->leadQuery(false)->count();
-        $registered = $this->leadQuery(false)->where('status', 'daftar_pmb')->count();
+        $registered = $this->leadQuery(false)->whereIn('status', ['daftar_pmb', 'diterima'])->count();
 
         // ---- WhatsApp
         $messages = ScheduledMessage::query()->whereIn('lead_id', $leadIds);

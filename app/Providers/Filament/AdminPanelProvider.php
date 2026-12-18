@@ -32,7 +32,8 @@ class AdminPanelProvider extends PanelProvider
                 'primary' => Color::hex('#0b2a4a'),
                 'danger' => Color::Red,
             ])
-            ->sidebarCollapsibleOnDesktop()
+            // Tombol hamburger di topbar menyembunyikan/menampilkan sidebar sepenuhnya.
+            ->sidebarFullyCollapsibleOnDesktop()
             ->maxContentWidth(Width::Full)
             // CSS tambahan admin (tanpa build npm): public/css/admin.css
             ->renderHook(

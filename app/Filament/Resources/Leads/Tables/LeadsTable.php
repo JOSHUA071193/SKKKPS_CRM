@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Leads\Tables;
 
+use App\Filament\Resources\Leads\LeadResource;
 use App\Models\Lead;
 use App\Support\Phone;
 use Filament\Actions\Action;
@@ -12,6 +13,7 @@ use Filament\Actions\EditAction;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
 use Filament\Notifications\Notification;
+use Filament\Support\Colors\Color;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\SelectColumn;
@@ -39,6 +41,14 @@ class LeadsTable
                     ->label('Orang tua')
                     ->searchable()
                     ->sortable(),
+                // Segmen tepat di samping nama; warnanya sama dengan grafik segmen di dashboard.
+                TextColumn::make('segment')
+                    ->label('Segmen')
+                    ->state(fn (Lead $record) => $record->segment())
+                    ->badge()
+                    ->color(fn (string $state) => Color::hex(config('crm.segment_colors')[$state] ?? '#9aa5b1'))
+                    ->tooltip(fn (string $state) => config('crm.segments')[$state] ?? null)
+                    ->toggleable(),
                 TextColumn::make('whatsapp')
                     ->label('WhatsApp')
                     ->formatStateUsing(fn (?string $state) => Phone::display($state))
@@ -131,6 +141,13 @@ class LeadsTable
                     ->label('Sumber link')
                     ->options(config('crm.sources'))
                     ->multiple(),
+                SelectFilter::make('segment')
+                    ->label('Segmen minat acara')
+                    ->options(config('crm.segments'))
+                    ->query(fn (Builder $query, array $data): Builder => $query->when(
+                        $data['value'] ?? null,
+                        fn (Builder $q, string $segment) => $q->inSegment($segment),
+                    )),
                 TernaryFilter::make('interest_open_house')->label('Minat Open House'),
                 TernaryFilter::make('interest_kk_fair')->label('Minat KK Fair'),
                 Filter::make('created_at')
@@ -159,10 +176,12 @@ class LeadsTable
                     ->label('Chat')
                     ->icon(Heroicon::OutlinedChatBubbleLeftRight)
                     ->color('success')
-                    ->url(fn (Lead $record) => $record->whatsappUrl(
-                        'Halo Bapak/Ibu '.$record->parent_name.', kami dari tim PMB '.config('crm.school_short').'.'
-                    ), shouldOpenInNewTab: true),
-                EditAction::make(),
+                    ->tooltip('Riwayat chat & balas dari nomor sekolah')
+                    // Buka tab Percakapan WhatsApp di halaman lead (relation manager pertama).
+                    ->url(fn (Lead $record) => LeadResource::getUrl('edit', ['record' => $record, 'relation' => '0'])),
+                // Selalu ke halaman edit Leads, juga saat tabel dipakai di menu "Lead jangka panjang (D)".
+                EditAction::make()
+                    ->url(fn (Lead $record) => LeadResource::getUrl('edit', ['record' => $record])),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([

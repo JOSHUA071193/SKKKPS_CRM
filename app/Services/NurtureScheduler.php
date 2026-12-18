@@ -45,6 +45,7 @@ class NurtureScheduler
             ->when($event->type === 'open_house', fn ($q) => $q->where('interest_open_house', true))
             ->when($event->type === 'kk_fair', fn ($q) => $q->where('interest_kk_fair', true))
             ->when($event->level, fn ($q) => $q->withLevel($event->level))
+            ->when($event->school_year, fn ($q) => $q->where('school_year', $event->school_year))
             ->whereDoesntHave('invitations', fn ($q) => $q->where('event_id', $event->id));
     }
 
@@ -70,7 +71,7 @@ class NurtureScheduler
 
                     $this->queue($lead, 'event_invite', now(), $event);
                     $this->queueEventFollowUps($lead, $event);
-                    $lead->advanceStatus('diundang');
+                    // Status lead tidak diubah: undangan dicatat di event_invitations.
                 });
 
                 $count++;

@@ -156,3 +156,213 @@
         background-attachment: scroll;
     }
 }
+
+/* ---- Grafik segmen minat acara (widget LeadSegmentChart) ----
+   Warna A–C = slot 1–3 palet kategorikal tervalidasi (lolos uji buta warna, terang & gelap);
+   D = abu-abu konteks. Samakan dengan config crm.segment_colors (badge tabel lead). */
+.seg {
+    --seg-a: #257de0;  --seg-a-ink: #ffffff;
+    --seg-b: #f47230;  --seg-b-ink: #191919;
+    --seg-c: #00b894;  --seg-c-ink: #191919;
+    --seg-d: #9aa5b1;  --seg-d-ink: #191919;
+    --seg-surface: #ffffff;
+    --seg-track: #eef1f5;
+    --seg-text: #191919;
+    --seg-muted: #6b7280;
+    --seg-line: #e5e7eb;
+    display: grid;
+    gap: 1.25rem;
+}
+
+.dark .seg {
+    --seg-a: #338ced;  --seg-a-ink: #ffffff;
+    --seg-b: #e76624;  --seg-b-ink: #191919;
+    --seg-c: #00a888;  --seg-c-ink: #191919;
+    --seg-d: #6b7480;  --seg-d-ink: #ffffff;
+    --seg-surface: #18181b;
+    --seg-track: #27272a;
+    --seg-text: #efefef;
+    --seg-muted: #a1a1aa;
+    --seg-line: #2e2e33;
+}
+
+.seg-bar {
+    display: flex;
+    gap: 2px;               /* celah permukaan antar blok */
+    height: 28px;
+}
+
+.seg-bar--empty {
+    background: var(--seg-track);
+    border-radius: 4px;
+}
+
+.seg-block {
+    position: relative;
+    flex: 1 1 0;            /* flex-grow diisi jumlah lead (inline style) → lebar proporsional */
+    min-width: 4px;
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    cursor: default;
+}
+
+.seg-block-label {
+    padding-left: 0.5rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    overflow: hidden;
+}
+
+.seg-a { background: var(--seg-a); color: var(--seg-a-ink); }
+.seg-b { background: var(--seg-b); color: var(--seg-b-ink); }
+.seg-c { background: var(--seg-c); color: var(--seg-c-ink); }
+.seg-d { background: var(--seg-d); color: var(--seg-d-ink); }
+
+/* Tooltip saat kursor di atas blok */
+.seg-tip {
+    position: absolute;
+    bottom: calc(100% + 8px);
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 20;
+    display: none;
+    padding: 0.4rem 0.6rem;
+    border-radius: 6px;
+    background: #191919;
+    color: #ffffff;
+    font-size: 0.75rem;
+    line-height: 1.4;
+    white-space: nowrap;
+    box-shadow: 0 4px 14px rgb(0 0 0 / 0.18);
+    pointer-events: none;
+}
+
+.seg-tip strong { display: block; font-weight: 600; }
+
+.dark .seg-tip { background: #efefef; color: #191919; }
+
+.seg-block:hover .seg-tip { display: block; }
+.seg-block:first-child .seg-tip { left: 0; transform: none; }
+.seg-block:last-child .seg-tip { left: auto; right: 0; transform: none; }
+.seg-block:only-child .seg-tip { left: 50%; right: auto; transform: translateX(-50%); }
+
+.seg-empty {
+    margin: -0.5rem 0 0;
+    font-size: 0.875rem;
+    color: var(--seg-muted);
+}
+
+/* Legenda: arti segmen, tindak lanjut, jumlah lead */
+.seg-legend {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 0.75rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+@media (min-width: 768px) { .seg-legend { grid-template-columns: repeat(2, 1fr); } }
+@media (min-width: 1280px) { .seg-legend { grid-template-columns: repeat(4, 1fr); } }
+
+.seg-item {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    grid-template-areas: "swatch body" "swatch figure";
+    grid-template-rows: 1fr auto;   /* angka sejajar di dasar kartu */
+    column-gap: 0.625rem;
+    row-gap: 0.375rem;
+    padding: 0.75rem 0.875rem;
+    border: 1px solid var(--seg-line);
+    border-radius: 10px;
+}
+
+.seg-swatch {
+    grid-area: swatch;
+    width: 12px;
+    height: 12px;
+    margin-top: 0.2rem;
+    border-radius: 3px;
+}
+
+.seg-item-body { grid-area: body; min-width: 0; }
+
+.seg-item-name {
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--seg-text);
+    line-height: 1.35;
+}
+
+.seg-code {
+    margin-right: 0.15rem;
+    font-weight: 800;
+}
+
+.seg-item-hint {
+    margin-top: 0.15rem;
+    font-size: 0.8rem;
+    color: var(--seg-muted);
+    line-height: 1.4;
+}
+
+.seg-item-figure {
+    grid-area: figure;
+    display: flex;
+    align-items: baseline;
+    gap: 0.3rem;
+    color: var(--seg-muted);
+}
+
+.seg-count {
+    font-size: 1.375rem;
+    font-weight: 700;
+    color: var(--seg-text);
+    font-variant-numeric: tabular-nums;
+    line-height: 1.1;
+}
+
+.seg-unit { font-size: 0.8rem; }
+
+/* Kartu legenda = tautan ke daftar lead segmen tsb. */
+.seg-legend > li { display: flex; }
+
+a.seg-item {
+    flex: 1;
+    color: inherit;
+    text-decoration: none;
+    transition: border-color 0.15s, background-color 0.15s, box-shadow 0.15s;
+}
+
+a.seg-item:hover {
+    border-color: #c3cbd6;
+    background: rgb(37 125 224 / 0.04);
+    box-shadow: 0 2px 8px rgb(15 23 42 / 0.06);
+}
+
+.dark a.seg-item:hover {
+    border-color: #3f3f46;
+    background: rgb(255 255 255 / 0.03);
+}
+
+a.seg-item:focus-visible {
+    outline: 2px solid var(--seg-a);
+    outline-offset: 2px;
+}
+
+.seg-more {
+    margin-left: auto;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--seg-muted);
+    opacity: 0;
+    transition: opacity 0.15s;
+}
+
+a.seg-item:hover .seg-more,
+a.seg-item:focus-visible .seg-more { opacity: 1; }
+
+@media (hover: none) { .seg-more { opacity: 1; } }

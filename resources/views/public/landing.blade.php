@@ -194,15 +194,14 @@
 
                 <label class="check consent">
                     <input type="checkbox" id="privacy_accepted" name="privacy_accepted" value="1" @checked(old('privacy_accepted')) required>
-                    <span>Saya menyetujui <a href="{{ route('privacy') }}" data-open-privacy>Kebijakan Privasi</a> {{ config('crm.school_short') }}. <span class="req">*</span></span>
+                    {{-- Satu persetujuan: kebijakan privasi + izin dihubungi lewat WhatsApp (opt-in WhatsApp wajib menyebut WhatsApp secara jelas). --}}
+                    <span>
+                        Saya menyetujui <a href="{{ route('privacy') }}" data-open-privacy>Kebijakan Privasi</a> {{ config('crm.school_short') }}
+                        dan bersedia menerima informasi PMB, kabar sekolah, dan undangan acara dari {{ config('crm.school_short') }}
+                        melalui WhatsApp. Saya dapat berhenti kapan saja dengan membalas <strong>STOP</strong>. <span class="req">*</span>
+                    </span>
                 </label>
                 @error('privacy_accepted') <p class="error">{{ $message }}</p> @enderror
-
-                <label class="check consent">
-                    <input type="checkbox" name="consent_whatsapp" value="1" @checked(old('consent_whatsapp')) required>
-                    <span>Saya bersedia menerima informasi PMB dan undangan acara melalui WhatsApp, dan dapat berhenti kapan saja dengan membalas <strong>STOP</strong>. <span class="req">*</span></span>
-                </label>
-                @error('consent_whatsapp') <p class="error">{{ $message }}</p> @enderror
 
                 <button type="submit" class="btn btn--primary btn--block">Kirim &amp; dapatkan informasi</button>
 

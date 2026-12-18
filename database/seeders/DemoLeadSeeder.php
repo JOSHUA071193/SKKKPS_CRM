@@ -23,7 +23,7 @@ class DemoLeadSeeder extends Seeder
         $levels = array_keys(config('crm.levels'));
         $years = array_keys(SchoolYear::options());
         $sources = ['kkcup', 'kkcup', 'kkcup', 'instagram', 'instagram', 'facebook', 'website', 'teman', 'gereja'];
-        $statuses = ['baru', 'baru', 'baru', 'dihubungi', 'dihubungi', 'diundang', 'hadir_acara', 'konsultasi', 'daftar_pmb', 'tidak_berminat'];
+        $statuses = ['baru', 'baru', 'baru', 'dihubungi', 'dihubungi', 'tertarik', 'hadir_acara', 'konsultasi', 'daftar_pmb', 'diterima', 'tidak_berminat'];
 
         for ($i = 0; $i < 120; $i++) {
             $created = now()->subDays(random_int(0, 60))->setTime(random_int(7, 21), random_int(0, 59));

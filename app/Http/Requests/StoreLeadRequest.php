@@ -40,7 +40,6 @@ class StoreLeadRequest extends FormRequest
                 Rule::requiredIf(fn () => in_array('lainnya', (array) $this->input('heard_from', []), true)),
                 'nullable', 'string', 'max:150',
             ],
-            'consent_whatsapp' => ['accepted'],
             'privacy_accepted' => ['accepted'],
             // Hidden: atribusi kampanye
             'src' => ['nullable', 'string', 'max:50'],
@@ -87,8 +86,7 @@ class StoreLeadRequest extends FormRequest
             'school_year.in' => 'Pilihan tahun ajaran tidak valid.',
             'heard_from.*.in' => 'Pilihan tidak valid.',
             'heard_from_other.required' => 'Mohon tuliskan dari mana Anda mengetahui SKKKPS.',
-            'privacy_accepted.accepted' => 'Mohon setujui Kebijakan Privasi untuk melanjutkan.',
-            'consent_whatsapp.accepted' => 'Mohon centang persetujuan agar kami dapat menghubungi Anda melalui WhatsApp.',
+            'privacy_accepted.accepted' => 'Mohon centang persetujuan Kebijakan Privasi & WhatsApp agar tim PMB dapat mengirimkan informasi.',
             'website.prohibited' => 'Terjadi kesalahan, silakan coba lagi.',
         ];
     }

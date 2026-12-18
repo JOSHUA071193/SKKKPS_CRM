@@ -98,8 +98,14 @@ Semua di `config/crm.php`:
 
 ## 3. Alur kerja admin
 
-1. **Leads**: lihat, filter (jenjang/sumber/status/tanggal), ubah status langsung dari tabel,
-   tombol *Chat* membuka WhatsApp, dan **Export CSV** mengikuti filter yang sedang aktif.
+1. **Leads**: lihat, filter (jenjang/sumber/status/segmen/tanggal), ubah status langsung dari tabel,
+   dan **Export CSV** mengikuti filter yang sedang aktif. Tombol *Chat* membuka tab **Percakapan WhatsApp**
+   di halaman lead: riwayat chat + tombol **Balas** (bisa memakai **Balasan cepat**) dari nomor sekolah.
+   Tab **Riwayat status** mencatat setiap perubahan status, otomatis maupun oleh admin.
+   - Status funnel (sesuai strategi PMB): Baru → Sudah dihubungi → **Tertarik acara** (mencentang minat
+     Open House/KK Fair atau membalas HADIR) → Hadir acara → Konsultasi PMB → Daftar PMB → **Diterima**.
+     Status hanya naik otomatis, tidak pernah mundur.
+   - Segmen A–D mengikuti minat acara; segmen **D** (tidak minat acara) = lead jangka panjang.
 2. **Acara**: setelah jadwal Open House/KK Fair final, buat acara, lalu klik **Kirim undangan**.
    Undangan, pengingat H-7/H-1, dan tindak lanjut H+1 terjadwal otomatis.
    Jika tanggal acara diubah, pengingat yang belum terkirim ikut bergeser.
@@ -107,6 +113,17 @@ Semua di `config/crm.php`:
 4. **Template pesan**: isi nama template persis seperti yang disetujui Meta. Isi teksnya sudah disiapkan
    untuk diajukan ke Meta.
 5. Orang tua yang membalas **STOP** otomatis berhenti menerima pesan (perlu webhook aktif).
+   Balasan **HADIR** mengubah undangan acara terdekat menjadi *Konfirmasi hadir* dan dibalas otomatis
+   (jika balasan otomatis aktif).
+6. **Balasan cepat** (menu WhatsApp): teks siap pakai untuk tahap Admission Follow-up, bebas ditambah admin.
+   Isian `{nama_ortu}`, `{jenjang}`, `{link_pendaftaran}`, `{jam_layanan}`, dll. terisi otomatis. Hanya bisa
+   dikirim dalam 24 jam sejak pesan terakhir orang tua (aturan WhatsApp); di luar itu gunakan template.
+   Teks dalam `[kurung siku]` wajib diganti dulu: selama masih ada, balasan tidak bisa dikirim dan tidak tampil di menu.
+7. **Balasan otomatis** (Koneksi WhatsApp → Pengaturan → Balasan otomatis). Saat aktif, orang tua yang mengirim
+   pesan dibalas dengan **menu tombol pilihan** (balasan cepat + *Chat dengan admin*, maks. sekali per 24 jam),
+   dan kata kunci seperti `SYARAT` / `DAFTAR` langsung dijawab. Ketik `MENU` untuk membuka pilihan lagi.
+   Pesan yang tidak bisa dijawab otomatis atau memilih *Chat dengan admin* masuk ke **WhatsApp → Belum dibalas**
+   dan hilang dari daftar setelah dibalas. Balasan otomatis tidak terpengaruh mode simulasi.
 
 ## 4. Deploy ke vHosta (cPanel)
 
@@ -147,7 +164,23 @@ Semua di `config/crm.php`:
    - Callback URL: `https://info.skkkps.sch.id/webhook/whatsapp`
    - Verify token: isi yang sama dengan `WA_VERIFY_TOKEN`
    - Subscribe field: `messages`
-5. Set `WA_DRY_RUN=false`, lalu jalankan `php artisan config:cache`.
+5. Di admin, buka **WhatsApp → Koneksi WhatsApp**, coba **Tes kirim**, lalu klik **Aktifkan mode live**.
+
+### Halaman Koneksi WhatsApp
+
+- **Tes kirim**: mengirim satu pesan sungguhan ke nomor pilihan, juga saat mode simulasi aktif.
+- **Aktifkan mode live / Kembali ke simulasi**: menentukan apakah pesan ke lead benar-benar dikirim.
+- **Pengaturan → Kredensial**: mengganti Phone Number ID, token, dan app secret tanpa mengubah `.env`.
+  Nilai di sini (tabel `settings`, token terenkripsi) diutamakan daripada `.env`.
+- Tabel di bawahnya mencatat hasil tes dan pesan masuk; pesan masuk bisa dibalas dalam 24 jam.
+
+### Demo dengan nomor tes Meta
+
+1. Meta App Dashboard → WhatsApp → **API Setup**: buat access token sementara (berlaku singkat) dan
+   daftarkan HP tujuan di bagian **To**.
+2. Simpan token di **Pengaturan → Kredensial**, lalu **Tes kirim** dengan pesan `hello_world`.
+3. Untuk webhook, jalankan `scripts/demo-online.ps1`, buka admin lewat URL tunnel, dan salin Callback URL
+   dari halaman ini ke Meta. URL tunnel berganti setiap kali skrip dijalankan, jadi daftarkan ulang setiap demo.
 
 Pesan hanya dikirim pukul 08.00–20.00 (atur di `.env`: `WA_SEND_HOUR_START` / `WA_SEND_HOUR_END`),
 kecuali ucapan terima kasih H+0.
